@@ -1,0 +1,387 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Perfil autenticado e isolado de cada usuário da plataforma LOXUS AI.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 256 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "createdAt", "updatedAt"]
+    },
+    "TradingConfig": {
+      "title": "TradingConfig",
+      "description": "Configurações individuais de estratégia, valor de entrada, meta e gerenciamento de risco.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "entryMode": { "type": "string", "enum": ["fixed", "custom"] },
+        "entryAmount": { "type": "number" },
+        "maxEntryLimit": { "type": "number" },
+        "expirationMinutes": { "type": "number" },
+        "selectedAsset": { "type": "string", "maxLength": 24 },
+        "timeframe": { "type": "string", "enum": ["1m", "5m", "15m"] },
+        "selectedAiModelId": { "type": "string", "maxLength": 160 },
+        "selectedAiModelName": { "type": "string", "maxLength": 160 },
+        "selectedAiProvider": { "type": "string", "maxLength": 100 },
+        "autoModeAuthorized": { "type": "boolean" },
+        "goalType": { "type": "string", "enum": ["daily", "weekly", "monthly", "custom"] },
+        "goalAmount": { "type": "number" },
+        "goalStatus": { "type": "string", "enum": ["active", "achieved", "paused"] },
+        "goalAchievedAt": { "type": "string", "maxLength": 64 },
+        "consecutiveLossLimit": { "type": "number" },
+        "maxLossPerTrade": { "type": "number" },
+        "maxDailyLoss": { "type": "number" },
+        "maxConcurrentExposure": { "type": "number" },
+        "autoPauseEnabled": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "entryMode", "entryAmount", "maxEntryLimit", "expirationMinutes",
+        "selectedAsset", "timeframe", "selectedAiModelId", "selectedAiModelName",
+        "selectedAiProvider", "autoModeAuthorized", "goalType", "goalAmount", "goalStatus",
+        "consecutiveLossLimit", "maxLossPerTrade", "maxDailyLoss",
+        "maxConcurrentExposure", "autoPauseEnabled", "updatedAt"
+      ]
+    },
+    "BrokerConnection": {
+      "title": "BrokerConnection",
+      "description": "Estado da conexão individual autorizada com a corretora Polarium Broker.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "brokerName": { "type": "string", "maxLength": 64 },
+        "status": { "type": "string", "enum": ["disconnected", "pending_official_api", "connected", "error"] },
+        "environment": { "type": "string", "enum": ["unavailable", "demo", "real"] },
+        "maskedAccountId": { "type": "string", "maxLength": 64 },
+        "authorizedBalance": { "type": "number" },
+        "statusMessage": { "type": "string", "maxLength": 300 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "brokerName", "status", "environment",
+        "maskedAccountId", "authorizedBalance", "statusMessage", "updatedAt"
+      ]
+    },
+    "TradeOperation": {
+      "title": "TradeOperation",
+      "description": "Registro auditável de operação CALL ou PUT confirmada pela corretora.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "idempotencyKey": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "asset": { "type": "string", "maxLength": 24 },
+        "direction": { "type": "string", "enum": ["CALL", "PUT"] },
+        "amount": { "type": "number" },
+        "expirationMinutes": { "type": "number" },
+        "decisionReason": { "type": "string", "maxLength": 400 },
+        "result": { "type": "string", "enum": ["pending", "win", "loss", "rejected", "cancelled"] },
+        "pnl": { "type": "number" },
+        "orderStatus": { "type": "string", "enum": ["confirmed", "settled", "rejected", "blocked"] },
+        "brokerOrderId": { "type": "string", "maxLength": 128 },
+        "aiModelUsed": { "type": "string", "maxLength": 160 },
+        "executedAt": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "idempotencyKey", "asset", "direction", "amount", "expirationMinutes",
+        "decisionReason", "result", "pnl", "orderStatus", "brokerOrderId",
+        "aiModelUsed", "executedAt", "createdAt"
+      ]
+    },
+    "SystemLog": {
+      "title": "SystemLog",
+      "description": "Logs de auditoria, eventos de risco e erros por usuário.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "level": { "type": "string", "enum": ["info", "warning", "error", "risk"] },
+        "category": { "type": "string", "maxLength": 64 },
+        "message": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "level", "category", "message", "createdAt"]
+    },
+    "VisionCalibration": {
+      "title": "VisionCalibration",
+      "description": "Perfil de calibração visual (ROI, cores de candle, intervalo) para leitura de gráficos no LOXUS VISION.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 80 },
+        "platformSource": { "type": "string", "enum": ["universal_screen", "stockity_screen", "tradingview_screen", "exness_mt_screen", "quotex_iq_screen", "puma_screen", "generic_screen", "deriv_feed"] },
+        "asset": { "type": "string", "maxLength": 32 },
+        "timeframe": { "type": "string", "enum": ["1m", "5m", "15m"] },
+        "roiX": { "type": "number" },
+        "roiY": { "type": "number" },
+        "roiW": { "type": "number" },
+        "roiH": { "type": "number" },
+        "bullishHex": { "type": "string", "maxLength": 12 },
+        "bearishHex": { "type": "string", "maxLength": 12 },
+        "colorTolerance": { "type": "number" },
+        "captureIntervalMs": { "type": "number" },
+        "strictMode": { "type": "boolean" },
+        "sniperMode": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "name", "platformSource", "asset", "timeframe",
+        "roiX", "roiY", "roiW", "roiH", "bullishHex", "bearishHex",
+        "colorTolerance", "captureIntervalMs", "strictMode", "updatedAt"
+      ]
+    },
+    "VisionSignal": {
+      "title": "VisionSignal",
+      "description": "Registro auditável de sinal técnico emitido pelo módulo LOXUS VISION.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "asset": { "type": "string", "maxLength": 32 },
+        "timeframe": { "type": "string", "enum": ["1m", "5m", "15m"] },
+        "platformSource": { "type": "string", "enum": ["universal_screen", "stockity_screen", "tradingview_screen", "exness_mt_screen", "quotex_iq_screen", "puma_screen", "generic_screen", "deriv_feed"] },
+        "signal": { "type": "string", "enum": ["CALL", "PUT", "NO_ENTRY"] },
+        "confirmationLevel": { "type": "string", "enum": ["fraca", "moderada", "forte"] },
+        "entryTiming": { "type": "string", "enum": ["aguardar_fechamento", "entrada_potencial", "indisponivel", "sem_oportunidade"] },
+        "suggestedExpirationMinutes": { "type": "number" },
+        "trend": { "type": "string", "enum": ["alta", "baixa", "lateral"] },
+        "confidenceScore": { "type": "number" },
+        "independentClusters": { "type": "number" },
+        "patternsSummary": { "type": "string", "maxLength": 240 },
+        "explanation": { "type": "string", "maxLength": 600 },
+        "observedOutcome": { "type": "string", "enum": ["pending", "win", "loss", "skipped"] },
+        "detectedAt": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "asset", "timeframe", "platformSource", "signal",
+        "confirmationLevel", "entryTiming", "suggestedExpirationMinutes",
+        "trend", "confidenceScore", "independentClusters",
+        "patternsSummary", "explanation", "observedOutcome", "detectedAt", "createdAt"
+      ]
+    },
+    "RiseFallOperation": {
+      "title": "RiseFallOperation",
+      "description": "Registro auditável de operação Deriv Rise/Fall confirmada pela API oficial da Deriv.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "idempotencyKey": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "asset": { "type": "string", "maxLength": 24 },
+        "contractType": { "type": "string", "enum": ["CALL", "PUT", "CALLE", "PUTE"] },
+        "direction": { "type": "string", "enum": ["RISE", "FALL"] },
+        "allowEquals": { "type": "boolean" },
+        "duration": { "type": "number" },
+        "durationUnit": { "type": "string", "enum": ["t", "s", "m"] },
+        "stake": { "type": "number" },
+        "payout": { "type": "number" },
+        "entrySpot": { "type": "number" },
+        "exitSpot": { "type": "number" },
+        "result": { "type": "string", "enum": ["pending", "win", "loss", "rejected", "cancelled"] },
+        "pnl": { "type": "number" },
+        "orderStatus": { "type": "string", "enum": ["confirmed", "settled", "rejected", "blocked"] },
+        "brokerOrderId": { "type": "string", "maxLength": 128 },
+        "mode": { "type": "string", "enum": ["analysis", "manual", "auto"] },
+        "confidence": { "type": "number" },
+        "indicatorsSummary": { "type": "string", "maxLength": 240 },
+        "decisionReason": { "type": "string", "maxLength": 500 },
+        "executedAt": { "type": "string", "maxLength": 64 },
+        "settledAt": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "idempotencyKey", "asset", "contractType", "direction", "allowEquals",
+        "duration", "durationUnit", "stake", "payout", "entrySpot", "exitSpot",
+        "result", "pnl", "orderStatus", "brokerOrderId", "mode", "confidence",
+        "indicatorsSummary", "decisionReason", "executedAt", "settledAt", "createdAt"
+      ]
+    },
+    "OperatorPattern": {
+      "title": "OperatorPattern",
+      "description": "Snapshot completo de entrada do operador (últimos 100 ticks, candles, contexto e vetor de características) para aprendizado do módulo LOXUS PERFECT PATTERN.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "symbol": { "type": "string", "maxLength": 24 },
+        "direction": { "type": "string", "enum": ["RISE", "FALL"] },
+        "source": { "type": "string", "enum": ["human", "sniper", "auto"] },
+        "entryEpoch": { "type": "number" },
+        "entryTimeIso": { "type": "string", "maxLength": 64 },
+        "utcHour": { "type": "number" },
+        "last100Ticks": { "type": "array" },
+        "candleSummary": { "type": "string", "maxLength": 240 },
+        "priorTrend": { "type": "string", "enum": ["alta", "baixa", "lateral"] },
+        "volatilityPct": { "type": "number" },
+        "momentumScore": { "type": "number" },
+        "marketContext": { "type": "string", "maxLength": 240 },
+        "featureVector": { "type": "array" },
+        "result": { "type": "string", "enum": ["pending", "win", "loss"] },
+        "pnl": { "type": "number" },
+        "settledAt": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "symbol", "direction", "source", "entryEpoch", "entryTimeIso", "utcHour",
+        "last100Ticks", "candleSummary", "priorTrend", "volatilityPct", "momentumScore",
+        "marketContext", "featureVector", "result", "pnl", "settledAt", "createdAt"
+      ]
+    },
+    "StrategyHunterRun": {
+      "title": "StrategyHunterRun",
+      "description": "Registro auditável de descoberta automática, classificação out-of-sample e seleção de estratégia do módulo LOXUS STRATEGY HUNTER.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "optimizedAt": { "type": "string", "maxLength": 64 },
+        "combinationsTested": { "type": "number" },
+        "indicesCovered": { "type": "number" },
+        "selectedStrategyId": { "type": "string", "maxLength": 128 },
+        "selectedStrategyName": { "type": "string", "maxLength": 180 },
+        "bestIndex": { "type": "string", "maxLength": 24 },
+        "validatedWinRatePct": { "type": "number" },
+        "totalTestTrades": { "type": "number" },
+        "totalTestWins": { "type": "number" },
+        "totalTestLosses": { "type": "number" },
+        "totalNetPnlUnits": { "type": "number" },
+        "topRankingSummary": { "type": "string", "maxLength": 360 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "optimizedAt", "combinationsTested", "indicesCovered",
+        "selectedStrategyId", "selectedStrategyName", "bestIndex",
+        "validatedWinRatePct", "totalTestTrades", "totalTestWins",
+        "totalTestLosses", "totalNetPnlUnits", "topRankingSummary", "createdAt"
+      ]
+    },
+    "PhantomStrategy": {
+      "title": "PhantomStrategy",
+      "description": "Estratégia individual de Forex do módulo LOXUS PHANTOM com métricas separadas por etapa (Backtest, Demo Deriv e Real) e aprovação estrita >= 90%.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "strategyKey": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 160 },
+        "version": { "type": "number" },
+        "parentStrategyId": { "type": "string", "maxLength": 128 },
+        "method": { "type": "string", "enum": ["search", "create"] },
+        "status": { "type": "string", "enum": ["aprovada", "reprovada", "validando_demo", "suspensa"] },
+        "rejectionReason": { "type": "string", "maxLength": 400 },
+        "winRatePct": { "type": "number" },
+        "totalTrades": { "type": "number" },
+        "wins": { "type": "number" },
+        "losses": { "type": "number" },
+        "netPnl": { "type": "number" },
+        "expectancy": { "type": "number" },
+        "maxDrawdownPct": { "type": "number" },
+        "minSampleRequired": { "type": "number" },
+        "rulesSummary": { "type": "string", "maxLength": 400 },
+        "indicatorsUsed": { "type": "string", "maxLength": 240 },
+        "timeframe": { "type": "string", "enum": ["1m", "5m", "15m"] },
+        "recommendedPairs": { "type": "string", "maxLength": 180 },
+        "genome": { "type": "object" },
+        "backtestMetrics": { "type": "object" },
+        "demoMetrics": { "type": "object" },
+        "realMetrics": { "type": "object" },
+        "createdIso": { "type": "string", "maxLength": 64 },
+        "updatedIso": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "strategyKey", "name", "version", "parentStrategyId", "method",
+        "status", "rejectionReason", "winRatePct", "totalTrades", "wins", "losses",
+        "netPnl", "expectancy", "maxDrawdownPct", "minSampleRequired", "rulesSummary",
+        "indicatorsUsed", "timeframe", "recommendedPairs", "genome",
+        "backtestMetrics", "demoMetrics", "realMetrics", "createdIso", "updatedIso", "createdAt"
+      ]
+    },
+    "PhantomOperation": {
+      "title": "PhantomOperation",
+      "description": "Registro auditável de operação Forex da Deriv executada e vinculada a uma estratégia individual do LOXUS PHANTOM.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "idempotencyKey": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "strategyId": { "type": "string", "maxLength": 128 },
+        "strategyName": { "type": "string", "maxLength": 160 },
+        "strategyVersion": { "type": "number" },
+        "accountMode": { "type": "string", "enum": ["demo", "real"] },
+        "stage": { "type": "string", "enum": ["demo_validation", "continuous_demo", "continuous_real"] },
+        "pair": { "type": "string", "maxLength": 24 },
+        "timeframe": { "type": "string", "enum": ["1m", "5m", "15m"] },
+        "direction": { "type": "string", "enum": ["BUY", "SELL"] },
+        "contractType": { "type": "string", "maxLength": 32 },
+        "stake": { "type": "number" },
+        "payout": { "type": "number" },
+        "entryPrice": { "type": "number" },
+        "exitPrice": { "type": "number" },
+        "result": { "type": "string", "enum": ["pending", "win", "loss", "rejected", "cancelled"] },
+        "pnl": { "type": "number" },
+        "orderStatus": { "type": "string", "enum": ["confirmed", "settled", "rejected", "blocked"] },
+        "brokerOrderId": { "type": "string", "maxLength": 128 },
+        "decisionReason": { "type": "string", "maxLength": 400 },
+        "executedAt": { "type": "string", "maxLength": 64 },
+        "settledAt": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "idempotencyKey", "strategyId", "strategyName", "strategyVersion",
+        "accountMode", "stage", "pair", "timeframe", "direction", "contractType",
+        "stake", "payout", "entryPrice", "exitPrice", "result", "pnl", "orderStatus",
+        "brokerOrderId", "decisionReason", "executedAt", "settledAt", "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Perfil privado do usuário autenticado."
+    },
+    "/users/{userId}/configs/{configId}": {
+      "schema": { "$ref": "#/entities/TradingConfig" },
+      "description": "Configurações de estratégia, metas e limites de risco do usuário."
+    },
+    "/users/{userId}/brokerConnections/{connectionId}": {
+      "schema": { "$ref": "#/entities/BrokerConnection" },
+      "description": "Status e metadados da conexão individual com a Polarium Broker."
+    },
+    "/users/{userId}/operations/{operationId}": {
+      "schema": { "$ref": "#/entities/TradeOperation" },
+      "description": "Histórico persistente de operações CALL e PUT do usuário."
+    },
+    "/users/{userId}/logs/{logId}": {
+      "schema": { "$ref": "#/entities/SystemLog" },
+      "description": "Logs operacionais, de erro e eventos de proteção de risco."
+    },
+    "/users/{userId}/visionCalibrations/{calibrationId}": {
+      "schema": { "$ref": "#/entities/VisionCalibration" },
+      "description": "Perfis de calibração visual de tela/ROI do módulo LOXUS VISION."
+    },
+    "/users/{userId}/visionSignals/{signalId}": {
+      "schema": { "$ref": "#/entities/VisionSignal" },
+      "description": "Histórico de sinais e validações observadas do LOXUS VISION."
+    },
+    "/users/{userId}/riseFallOperations/{operationId}": {
+      "schema": { "$ref": "#/entities/RiseFallOperation" },
+      "description": "Histórico detalhado de operações Deriv Rise/Fall do usuário."
+    },
+    "/users/{userId}/operatorPatterns/{patternId}": {
+      "schema": { "$ref": "#/entities/OperatorPattern" },
+      "description": "Snapshots de entradas do operador e modelos de reconhecimento de padrões por índice."
+    },
+    "/users/{userId}/strategyHunterRuns/{runId}": {
+      "schema": { "$ref": "#/entities/StrategyHunterRun" },
+      "description": "Histórico auditável de rodadas de busca, backtest e seleção de estratégias do Strategy Hunter."
+    },
+    "/users/{userId}/phantomStrategies/{strategyId}": {
+      "schema": { "$ref": "#/entities/PhantomStrategy" },
+      "description": "Estratégias individuais (aprovadas, em validação DEMO, suspensas e reprovadas) do módulo LOXUS PHANTOM."
+    },
+    "/users/{userId}/phantomOperations/{operationId}": {
+      "schema": { "$ref": "#/entities/PhantomOperation" },
+      "description": "Histórico de operações Forex na Deriv executadas pelo módulo LOXUS PHANTOM."
+    }
+  }
+}

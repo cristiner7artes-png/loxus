@@ -1,0 +1,6 @@
+{
+  "name": "LOXUS AI",
+  "description": "Plataforma profissional de trading automatizado com inteligência artificial autônoma, gerenciamento de risco rigoroso, integração Xkiro e arquitetura preparada para Polarium Broker.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

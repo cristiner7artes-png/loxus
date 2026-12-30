@@ -1,0 +1,34 @@
+<Window x:Class="LoxusVision.Windows.FloatingPanelWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="LOXUS VISION"
+        Width="340" Height="310"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Topmost="True"
+        ResizeMode="CanResizeWithGrip"
+        Background="#0B1020"
+        Foreground="#F8FAFC">
+    <Border BorderBrush="#334155" BorderThickness="1" CornerRadius="10" Padding="14">
+        <StackPanel>
+            <DockPanel Margin="0,0,0,10" MouseLeftButtonDown="Header_MouseDown">
+                <TextBlock Text="LOXUS VISION" FontWeight="Bold" FontSize="13" Foreground="#FFFFFF"/>
+                <TextBlock x:Name="TxtStatus" Text="Aguardando" FontSize="11" Foreground="#94A3B8" HorizontalAlignment="Right"/>
+            </DockPanel>
+            <Border Background="#0F1629" BorderBrush="#1E293B" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,0,10">
+                <StackPanel>
+                    <TextBlock x:Name="TxtAssetTf" Text="EUR/USD · 1m" FontSize="11" Foreground="#94A3B8"/>
+                    <TextBlock x:Name="TxtSignal" Text="SEM ENTRADA" FontSize="22" FontWeight="Bold" Foreground="#60A5FA" Margin="0,4,0,4"/>
+                    <TextBlock x:Name="TxtMeta" Text="Tendência: lateral · Exp: 1m · Confirmação: fraca" FontSize="11" Foreground="#CBD5E1"/>
+                </StackPanel>
+            </Border>
+            <TextBlock x:Name="TxtReason" Text="Selecione a janela da Stockity e clique em Iniciar Leitura." TextWrapping="Wrap" FontSize="11" Foreground="#94A3B8" Height="64"/>
+            <UniformGrid Columns="2" Margin="0,10,0,0">
+                <Button Content="INICIAR LEITURA" Margin="2" Padding="6" Background="#059669" Foreground="White" Click="BtnStart_Click"/>
+                <Button Content="PAUSAR" Margin="2" Padding="6" Background="#1E293B" Foreground="White" Click="BtnPause_Click"/>
+                <Button Content="RETOMAR" Margin="2" Padding="6" Background="#2563EB" Foreground="White" Click="BtnResume_Click"/>
+                <Button Content="ENCERRAR" Margin="2" Padding="6" Background="#9F1239" Foreground="White" Click="BtnStop_Click"/>
+            </UniformGrid>
+        </StackPanel>
+    </Border>
+</Window>

@@ -1,0 +1,560 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isVerifiedOwner(userId) {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.uid == userId;
+    }
+
+    match /users/{userId} {
+      function isValidUser(data) {
+        return data.keys().hasAll(['uid', 'email', 'displayName', 'createdAt', 'updatedAt'])
+          && data.keys().hasOnly(['uid', 'email', 'displayName', 'createdAt', 'updatedAt'])
+          && data.uid == userId
+          && data.email is string && data.email.size() <= 256
+          && data.displayName is string && data.displayName.size() <= 120
+          && data.createdAt is timestamp
+          && data.updatedAt is timestamp;
+      }
+
+      allow get: if userId.matches('^[a-zA-Z0-9_\\-]+$') && isVerifiedOwner(userId);
+      allow list: if false;
+      allow create: if userId.matches('^[a-zA-Z0-9_\\-]+$')
+        && isVerifiedOwner(userId)
+        && isValidUser(request.resource.data)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if userId.matches('^[a-zA-Z0-9_\\-]+$')
+        && isVerifiedOwner(userId)
+        && isValidUser(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /users/{userId}/configs/{configId} {
+      function isValidConfig(data) {
+        return data.keys().hasAll([
+            'userId', 'entryMode', 'entryAmount', 'maxEntryLimit',
+            'expirationMinutes', 'selectedAsset', 'timeframe',
+            'selectedAiModelId', 'selectedAiModelName', 'selectedAiProvider',
+            'autoModeAuthorized', 'goalType', 'goalAmount', 'goalStatus',
+            'consecutiveLossLimit', 'maxLossPerTrade', 'maxDailyLoss',
+            'maxConcurrentExposure', 'autoPauseEnabled', 'updatedAt'
+          ])
+          && data.keys().hasOnly([
+            'userId', 'entryMode', 'entryAmount', 'maxEntryLimit',
+            'expirationMinutes', 'selectedAsset', 'timeframe',
+            'selectedAiModelId', 'selectedAiModelName', 'selectedAiProvider',
+            'autoModeAuthorized', 'goalType', 'goalAmount', 'goalStatus',
+            'goalAchievedAt', 'consecutiveLossLimit', 'maxLossPerTrade',
+            'maxDailyLoss', 'maxConcurrentExposure', 'autoPauseEnabled', 'updatedAt'
+          ])
+          && data.userId == userId
+          && data.entryMode in ['fixed', 'custom']
+          && data.entryAmount is number && data.entryAmount >= 1 && data.entryAmount <= data.maxEntryLimit
+          && data.maxEntryLimit is number && data.maxEntryLimit >= 1 && data.maxEntryLimit <= 100000
+          && data.selectedAsset is string && data.selectedAsset.size() <= 24
+          && data.timeframe in ['1m', '5m', '15m']
+          && data.selectedAiModelId is string && data.selectedAiModelId.size() <= 160
+          && data.selectedAiModelName is string && data.selectedAiModelName.size() <= 160
+          && data.selectedAiProvider is string && data.selectedAiProvider.size() <= 100
+          && data.autoModeAuthorized is bool
+          && data.goalType in ['daily', 'weekly', 'monthly', 'custom']
+          && data.goalAmount is number && data.goalAmount >= 1
+          && data.goalStatus in ['active', 'achieved', 'paused']
+          && data.consecutiveLossLimit is number && data.consecutiveLossLimit >= 1 && data.consecutiveLossLimit <= 20
+          && data.autoPauseEnabled is bool
+          && data.updatedAt == request.time;
+      }
+
+      allow get: if configId.matches('^[a-zA-Z0-9_\\-]+$') && isVerifiedOwner(userId);
+      allow list: if isVerifiedOwner(userId) && resource.data.userId == request.auth.uid;
+      allow create: if configId.matches('^[a-zA-Z0-9_\\-]+$')
+        && isVerifiedOwner(userId)
+        && isValidConfig(request.resource.data);
+      allow update: if configId.matches('^[a-zA-Z0-9_\\-]+$')
+        && isVerifiedOwner(userId)
+        && isValidConfig(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'entryMode', 'entryAmount', 'maxEntryLimit', 'expirationMinutes',
+          'selectedAsset', 'timeframe', 'selectedAiModelId', 'selectedAiModelName',
+          'selectedAiProvider', 'autoModeAuthorized', 'goalType', 'goalAmount',
+          'goalStatus', 'goalAchievedAt', 'consecutiveLossLimit', 'maxLossPerTrade',
+          'maxDailyLoss', 'maxConcurrentExposure', 'autoPauseEnabled', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /users/{userId}/brokerConnections/{connectionId} {
+      function isValidConnection(data) {
+        return data.keys().hasAll([
+            'userId', 'brokerName', 'status', 'environment',
+            'maskedAccountId', 'authorizedBalance', 'statusMessage', 'updatedAt'
+          ])
+          && data.keys().hasOnly([
+            'userId', 'brokerName', 'status', 'environment',
+            'maskedAccountId', 'authorizedBalance', 'statusMessage', 'updatedAt'
+          ])
+          && data.userId == userId
+          && data.brokerName is string && data.brokerName.size() <= 64
+          && data.status in ['disconnected', 'pending_official_api', 'connected', 'error']
+          && data.environment in ['unavailable', 'demo', 'real']
+          && data.maskedAccountId is string && data.maskedAccountId.size() <= 64
+          && data.authorizedBalance is number && data.authorizedBalance >= 0
+          && data.statusMessage is string && data.statusMessage.size() <= 300
+          && data.updatedAt == request.time;
+      }
+
+      allow get: if connectionId.matches('^[a-zA-Z0-9_\\-]+$') && isVerifiedOwner(userId);
+      allow list: if isVerifiedOwner(userId) && resource.data.userId == request.auth.uid;
+      allow create: if connectionId.matches('^[a-zA-Z0-9_\\-]+$')
+        && isVerifiedOwner(userId)
+        && isValidConnection(request.resource.data);
+      allow update: if connectionId.matches('^[a-zA-Z0-9_\\-]+$')
+        && isVerifiedOwner(userId)
+        && isValidConnection(request.resource.data)
+        && request.resource.data.brokerName == resource.data.brokerName
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status', 'environment', 'maskedAccountId',
+          'authorizedBalance', 'statusMessage', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /users/{userId}/operations/{operationId} {
+      function isValidOperation(data) {
+        return data.keys().hasAll([
+            'userId', 'idempotencyKey', 'asset', 'direction', 'amount',
+            'expirationMinutes', 'decisionReason', 'result', 'pnl',
+            'orderStatus', 'brokerOrderId', 'aiModelUsed', 'executedAt', 'createdAt'
+          ])
+          && data.keys().hasOnly([
+            'userId', 'idempotencyKey', 'asset', 'direction', 'amount',
+            'expirationMinutes', 'decisionReason', 'result', 'pnl',
+            'orderStatus', 'brokerOrderId', 'aiModelUsed', 'executedAt', 'createdAt'
+          ])
+          && data.userId == userId
+          && data.idempotencyKey is string && data.idempotencyKey.size() <= 128
+          && data.asset is string && data.asset.size() <= 24
+          && data.direction in ['CALL', 'PUT']
+          && data.amount is number && data.amount > 0
+          && data.decisionReason is string && data.decisionReason.size() <= 400
+          && data.result in ['pending', 'win', 'loss', 'rejected', 'cancelled']
+          && data.pnl is number
+          && data.orderStatus in ['confirmed', 'settled', 'rejected', 'blocked']
+          && data.brokerOrderId is string && data.brokerOrderId.size() <= 128
+          && data.aiModelUsed is string && data.aiModelUsed.size() <= 160
+          && data.executedAt is string && data.executedAt.size() <= 64
+          && data.createdAt is timestamp;
+      }
+
+      allow get: if operationId.matches('^[a-zA-Z0-9_\\-]+$') && isVerifiedOwner(userId);
+      allow list: if isVerifiedOwner(userId) && resource.data.userId == request.auth.uid;
+      allow create: if operationId.matches('^[a-zA-Z0-9_\\-]+$')
+        && isVerifiedOwner(userId)
+        && isValidOperation(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+      allow update: if operationId.matches('^[a-zA-Z0-9_\\-]+$')
+        && isVerifiedOwner(userId)
+        && resource.data.orderStatus in ['confirmed', 'blocked']
+        && isValidOperation(request.resource.data)
+        && request.resource.data.idempotencyKey == resource.data.idempotencyKey
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'result', 'pnl', 'orderStatus', 'brokerOrderId'
+        ]);
+      allow delete: if operationId.matches('^[a-zA-Z0-9_\\-]+$') && isVerifiedOwner(userId);
+    }
+
+    match /users/{userId}/logs/{logId} {
+      function isValidLog(data) {
+        return data.keys().hasAll(['userId', 'level', 'category', 'message', 'createdAt'])
+          && data.keys().hasOnly(['userId', 'level', 'category', 'message', 'createdAt'])
+          && data.userId == userId
+          && data.level in ['info', 'warning', 'error', 'risk']
+          && data.category is string && data.category.size() <= 64
+          && data.message is string && data.message.size() <= 500
+          && data.createdAt == request.time;
+      }
+
+      allow get: if logId.matches('^[a-zA-Z0-9_\\-]+$') && isVerifiedOwner(userId);
+      allow list: if isVerifiedOwner(userId) && resource.data.userId == request.auth.uid;
+      allow create: if logId.matches('^[a-zA-Z0-9_\\-]+$')
+        && isVerifiedOwner(userId)
+        && isValidLog(request.resource.data);
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    match /users/{userId}/visionCalibrations/{calibrationId} {
+      function isValidVisionCalibration(data) {
+        return data.keys().hasAll([
+            'userId', 'name', 'platformSource', 'asset', 'timeframe',
+            'roiX', 'roiY', 'roiW', 'roiH', 'bullishHex', 'bearishHex',
+            'colorTolerance', 'captureIntervalMs', 'strictMode', 'updatedAt'
+          ])
+          && data.keys().hasOnly([
+            'userId', 'name', 'platformSource', 'asset', 'timeframe',
+            'roiX', 'roiY', 'roiW', 'roiH', 'bullishHex', 'bearishHex',
+            'colorTolerance', 'captureIntervalMs', 'strictMode', 'sniperMode', 'updatedAt'
+          ])
+          && data.userId == userId
+          && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+          && data.platformSource in ['universal_screen', 'stockity_screen', 'tradingview_screen', 'exness_mt_screen', 'quotex_iq_screen', 'puma_screen', 'generic_screen', 'deriv_feed']
+          && data.asset is string && data.asset.size() >= 1 && data.asset.size() <= 32
+          && data.timeframe in ['1m', '5m', '15m']
+          && data.roiX is number && data.roiX >= 0 && data.roiX <= 0.95
+          && data.roiY is number && data.roiY >= 0 && data.roiY <= 0.95
+          && data.roiW is number && data.roiW >= 0.05 && data.roiW <= 1
+          && data.roiH is number && data.roiH >= 0.05 && data.roiH <= 1
+          && data.bullishHex is string && data.bullishHex.size() <= 12
+          && data.bearishHex is string && data.bearishHex.size() <= 12
+          && data.colorTolerance is number && data.colorTolerance >= 0 && data.colorTolerance <= 120
+          && data.captureIntervalMs is number && data.captureIntervalMs >= 0 && data.captureIntervalMs <= 30000
+          && data.strictMode is bool
+          && (!('sniperMode' in data) || data.sniperMode is bool)
+          && data.updatedAt == request.time;
+      }
+
+      allow get: if calibrationId.matches('^[a-zA-Z0-9_\\-]+$') && isVerifiedOwner(userId);
+      allow list: if isVerifiedOwner(userId) && resource.data.userId == request.auth.uid;
+      allow create: if calibrationId.matches('^[a-zA-Z0-9_\\-]+$')
+        && isVerifiedOwner(userId)
+        && isValidVisionCalibration(request.resource.data);
+      allow update: if calibrationId.matches('^[a-zA-Z0-9_\\-]+$')
+        && isVerifiedOwner(userId)
+        && isValidVisionCalibration(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'name', 'platformSource', 'asset', 'timeframe',
+          'roiX', 'roiY', 'roiW', 'roiH', 'bullishHex', 'bearishHex',
+          'colorTolerance', 'captureIntervalMs', 'strictMode', 'sniperMode', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /users/{userId}/visionSignals/{signalId} {
+      function isValidVisionSignal(data) {
+        return data.keys().hasAll([
+            'userId', 'asset', 'timeframe', 'platformSource', 'signal',
+            'confirmationLevel', 'entryTiming', 'suggestedExpirationMinutes',
+            'trend', 'confidenceScore', 'independentClusters',
+            'patternsSummary', 'explanation', 'observedOutcome', 'detectedAt', 'createdAt'
+          ])
+          && data.keys().hasOnly([
+            'userId', 'asset', 'timeframe', 'platformSource', 'signal',
+            'confirmationLevel', 'entryTiming', 'suggestedExpirationMinutes',
+            'trend', 'confidenceScore', 'independentClusters',
+            'patternsSummary', 'explanation', 'observedOutcome', 'detectedAt', 'createdAt'
+          ])
+          && data.userId == userId
+          && data.asset is string && data.asset.size() >= 1 && data.asset.size() <= 32
+          && data.timeframe in ['1m', '5m', '15m']
+          && data.platformSource in ['universal_screen', 'stockity_screen', 'tradingview_screen', 'exness_mt_screen', 'quotex_iq_screen', 'puma_screen', 'generic_screen', 'deriv_feed']
+          && data.signal in ['CALL', 'PUT', 'NO_ENTRY']
+          && data.confirmationLevel in ['fraca', 'moderada', 'forte']
+          && data.entryTiming in ['aguardar_fechamento', 'entrada_potencial', 'indisponivel', 'sem_oportunidade']
+          && data.suggestedExpirationMinutes is number && data.suggestedExpirationMinutes >= 1 && data.suggestedExpirationMinutes <= 60
+          && data.trend in ['alta', 'baixa', 'lateral']
+          && data.confidenceScore is number && data.confidenceScore >= 0 && data.confidenceScore <= 100
+          && data.independentClusters is number && data.independentClusters >= 0 && data.independentClusters <= 6
+          && data.patternsSummary is string && data.patternsSummary.size() <= 240
+          && data.explanation is string && data.explanation.size() <= 600
+          && data.observedOutcome in ['pending', 'win', 'loss', 'skipped']
+          && data.detectedAt is string && data.detectedAt.size() <= 64
+          && data.createdAt is timestamp;
+      }
+
+      allow get: if signalId.matches('^[a-zA-Z0-9_\\-]+$') && isVerifiedOwner(userId);
+      allow list: if isVerifiedOwner(userId) && resource.data.userId == request.auth.uid;
+      allow create: if signalId.matches('^[a-zA-Z0-9_\\-]+$')
+        && isVerifiedOwner(userId)
+        && isValidVisionSignal(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+      allow update: if signalId.matches('^[a-zA-Z0-9_\\-]+$')
+        && isVerifiedOwner(userId)
+        && resource.data.observedOutcome == 'pending'
+        && isValidVisionSignal(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.detectedAt == resource.data.detectedAt
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['observedOutcome']);
+      allow delete: if signalId.matches('^[a-zA-Z0-9_\\-]+$') && isVerifiedOwner(userId);
+    }
+
+    match /users/{userId}/riseFallOperations/{operationId} {
+      allow get: if operationId.matches('^[a-zA-Z0-9_\\-]+$') && isVerifiedOwner(userId);
+      allow list: if isVerifiedOwner(userId) && resource.data.userId == request.auth.uid;
+      allow create: if operationId.matches('^[a-zA-Z0-9_\\-]+$')
+        && isVerifiedOwner(userId)
+        && request.resource.data.keys().hasAll([
+          'userId', 'idempotencyKey', 'asset', 'contractType', 'direction',
+          'allowEquals', 'duration', 'durationUnit', 'stake', 'payout',
+          'entrySpot', 'exitSpot', 'result', 'pnl', 'orderStatus',
+          'brokerOrderId', 'mode', 'confidence', 'indicatorsSummary',
+          'decisionReason', 'executedAt', 'settledAt', 'createdAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'userId', 'idempotencyKey', 'asset', 'contractType', 'direction',
+          'allowEquals', 'duration', 'durationUnit', 'stake', 'payout',
+          'entrySpot', 'exitSpot', 'result', 'pnl', 'orderStatus',
+          'brokerOrderId', 'mode', 'confidence', 'indicatorsSummary',
+          'decisionReason', 'executedAt', 'settledAt', 'createdAt'
+        ])
+        && request.resource.data.userId == userId
+        && request.resource.data.contractType in ['CALL', 'PUT', 'CALLE', 'PUTE']
+        && request.resource.data.direction in ['RISE', 'FALL']
+        && request.resource.data.durationUnit in ['t', 's', 'm']
+        && request.resource.data.stake is number && request.resource.data.stake > 0
+        && request.resource.data.orderStatus in ['confirmed', 'settled', 'rejected', 'blocked']
+        && request.resource.data.createdAt == request.time;
+      allow update: if operationId.matches('^[a-zA-Z0-9_\\-]+$')
+        && isVerifiedOwner(userId)
+        && resource.data.orderStatus == 'confirmed'
+        && request.resource.data.orderStatus in ['confirmed', 'settled', 'rejected', 'blocked']
+        && request.resource.data.result in ['pending', 'win', 'loss', 'rejected', 'cancelled']
+        && request.resource.data.pnl is number
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'entrySpot', 'exitSpot', 'result', 'pnl', 'orderStatus', 'settledAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /users/{userId}/operatorPatterns/{patternId} {
+      function isValidOperatorPattern(data) {
+        return data.keys().hasAll([
+            'userId', 'symbol', 'direction', 'source', 'entryEpoch',
+            'entryTimeIso', 'utcHour', 'last100Ticks', 'candleSummary',
+            'priorTrend', 'volatilityPct', 'momentumScore', 'marketContext',
+            'featureVector', 'result', 'pnl', 'settledAt', 'createdAt'
+          ])
+          && data.keys().hasOnly([
+            'userId', 'symbol', 'direction', 'source', 'entryEpoch',
+            'entryTimeIso', 'utcHour', 'last100Ticks', 'candleSummary',
+            'priorTrend', 'volatilityPct', 'momentumScore', 'marketContext',
+            'featureVector', 'result', 'pnl', 'settledAt', 'createdAt'
+          ])
+          && data.userId == userId
+          && data.symbol is string && data.symbol.size() >= 1 && data.symbol.size() <= 24
+          && data.direction in ['RISE', 'FALL']
+          && data.source in ['human', 'sniper', 'auto']
+          && data.entryEpoch is number && data.entryEpoch > 0
+          && data.entryTimeIso is string && data.entryTimeIso.size() <= 64
+          && data.utcHour is number && data.utcHour >= 0 && data.utcHour <= 23
+          && data.last100Ticks is list && data.last100Ticks.size() >= 1 && data.last100Ticks.size() <= 100 && data.last100Ticks[0] is number
+          && data.candleSummary is string && data.candleSummary.size() <= 240
+          && data.priorTrend in ['alta', 'baixa', 'lateral']
+          && data.volatilityPct is number && data.volatilityPct >= 0
+          && data.momentumScore is number
+          && data.marketContext is string && data.marketContext.size() <= 240
+          && data.featureVector is list && data.featureVector.size() == 10 && data.featureVector[0] is number
+          && data.result in ['pending', 'win', 'loss']
+          && data.pnl is number
+          && data.settledAt is string && data.settledAt.size() <= 64
+          && data.createdAt is timestamp;
+      }
+
+      allow get: if patternId.matches('^[a-zA-Z0-9_\\-]+$') && patternId.size() <= 128 && isVerifiedOwner(userId);
+      allow list: if isVerifiedOwner(userId) && resource.data.userId == request.auth.uid;
+      allow create: if patternId.matches('^[a-zA-Z0-9_\\-]+$') && patternId.size() <= 128
+        && isVerifiedOwner(userId)
+        && isValidOperatorPattern(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+      allow update: if patternId.matches('^[a-zA-Z0-9_\\-]+$') && patternId.size() <= 128
+        && isVerifiedOwner(userId)
+        && resource.data.result == 'pending'
+        && isValidOperatorPattern(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.entryEpoch == resource.data.entryEpoch
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'result', 'pnl', 'settledAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /users/{userId}/strategyHunterRuns/{runId} {
+      function isValidStrategyHunterRun(data) {
+        return data.keys().hasAll([
+            'userId', 'optimizedAt', 'combinationsTested', 'indicesCovered',
+            'selectedStrategyId', 'selectedStrategyName', 'bestIndex',
+            'validatedWinRatePct', 'totalTestTrades', 'totalTestWins',
+            'totalTestLosses', 'totalNetPnlUnits', 'topRankingSummary', 'createdAt'
+          ])
+          && data.keys().hasOnly([
+            'userId', 'optimizedAt', 'combinationsTested', 'indicesCovered',
+            'selectedStrategyId', 'selectedStrategyName', 'bestIndex',
+            'validatedWinRatePct', 'totalTestTrades', 'totalTestWins',
+            'totalTestLosses', 'totalNetPnlUnits', 'topRankingSummary', 'createdAt'
+          ])
+          && data.userId == userId
+          && data.optimizedAt is string && data.optimizedAt.size() <= 64
+          && data.combinationsTested is number && data.combinationsTested >= 1
+          && data.indicesCovered is number && data.indicesCovered >= 1 && data.indicesCovered <= 20
+          && data.selectedStrategyId is string && data.selectedStrategyId.size() <= 128
+          && data.selectedStrategyName is string && data.selectedStrategyName.size() <= 180
+          && data.bestIndex is string && data.bestIndex.size() <= 24
+          && data.validatedWinRatePct is number && data.validatedWinRatePct >= 0 && data.validatedWinRatePct <= 100
+          && data.totalTestTrades is number && data.totalTestTrades >= 0
+          && data.totalTestWins is number && data.totalTestWins >= 0
+          && data.totalTestLosses is number && data.totalTestLosses >= 0
+          && data.totalNetPnlUnits is number
+          && data.topRankingSummary is string && data.topRankingSummary.size() <= 360
+          && data.createdAt is timestamp;
+      }
+
+      allow get: if runId.matches('^[a-zA-Z0-9_\\-]+$') && runId.size() <= 128 && isVerifiedOwner(userId);
+      allow list: if isVerifiedOwner(userId) && resource.data.userId == request.auth.uid;
+      allow create: if runId.matches('^[a-zA-Z0-9_\\-]+$') && runId.size() <= 128
+        && isVerifiedOwner(userId)
+        && isValidStrategyHunterRun(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    match /users/{userId}/phantomStrategies/{strategyId} {
+      function isValidPhantomStrategy(data) {
+        return data.keys().hasAll([
+            'userId', 'strategyKey', 'name', 'version', 'parentStrategyId',
+            'method', 'status', 'rejectionReason', 'winRatePct', 'totalTrades',
+            'wins', 'losses', 'netPnl', 'expectancy', 'maxDrawdownPct',
+            'minSampleRequired', 'rulesSummary', 'indicatorsUsed', 'timeframe',
+            'recommendedPairs', 'genome', 'backtestMetrics', 'demoMetrics',
+            'realMetrics', 'createdIso', 'updatedIso', 'createdAt'
+          ])
+          && data.keys().hasOnly([
+            'userId', 'strategyKey', 'name', 'version', 'parentStrategyId',
+            'method', 'status', 'rejectionReason', 'winRatePct', 'totalTrades',
+            'wins', 'losses', 'netPnl', 'expectancy', 'maxDrawdownPct',
+            'minSampleRequired', 'rulesSummary', 'indicatorsUsed', 'timeframe',
+            'recommendedPairs', 'genome', 'backtestMetrics', 'demoMetrics',
+            'realMetrics', 'createdIso', 'updatedIso', 'createdAt'
+          ])
+          && data.userId == userId
+          && data.strategyKey is string && data.strategyKey.size() >= 1 && data.strategyKey.size() <= 128
+          && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+          && data.version is number && data.version >= 1
+          && data.parentStrategyId is string && data.parentStrategyId.size() <= 128
+          && data.method in ['search', 'create']
+          && data.status in ['aprovada', 'reprovada', 'validando_demo', 'suspensa']
+          && data.rejectionReason is string && data.rejectionReason.size() <= 400
+          && data.winRatePct is number && data.winRatePct >= 0 && data.winRatePct <= 100
+          && data.totalTrades is number && data.totalTrades >= 0
+          && data.wins is number && data.wins >= 0
+          && data.losses is number && data.losses >= 0
+          && data.netPnl is number
+          && data.expectancy is number
+          && data.maxDrawdownPct is number && data.maxDrawdownPct >= 0
+          && data.minSampleRequired is number && data.minSampleRequired >= 1
+          && data.rulesSummary is string && data.rulesSummary.size() <= 400
+          && data.indicatorsUsed is string && data.indicatorsUsed.size() <= 240
+          && data.timeframe in ['1m', '5m', '15m']
+          && data.recommendedPairs is string && data.recommendedPairs.size() <= 180
+          && data.genome is map
+          && data.backtestMetrics is map
+          && data.demoMetrics is map
+          && data.realMetrics is map
+          && data.createdIso is string && data.createdIso.size() <= 64
+          && data.updatedIso is string && data.updatedIso.size() <= 64
+          && data.createdAt is timestamp
+          && (
+            data.status != 'aprovada' || (
+              data.winRatePct >= 90
+              && data.netPnl > 0
+              && data.expectancy > 0
+              && data.totalTrades >= data.minSampleRequired
+              && data.backtestMetrics.passed == true
+              && data.demoMetrics.passed == true
+            )
+          );
+      }
+
+      allow get: if strategyId.matches('^[a-zA-Z0-9_\\-]+$') && strategyId.size() <= 128 && isVerifiedOwner(userId);
+      allow list: if isVerifiedOwner(userId) && resource.data.userId == request.auth.uid;
+      allow create: if strategyId.matches('^[a-zA-Z0-9_\\-]+$') && strategyId.size() <= 128
+        && isVerifiedOwner(userId)
+        && isValidPhantomStrategy(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+      allow update: if strategyId.matches('^[a-zA-Z0-9_\\-]+$') && strategyId.size() <= 128
+        && isVerifiedOwner(userId)
+        && isValidPhantomStrategy(request.resource.data)
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.strategyKey == resource.data.strategyKey
+        && request.resource.data.version == resource.data.version
+        && request.resource.data.method == resource.data.method
+        && request.resource.data.createdIso == resource.data.createdIso
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status', 'rejectionReason', 'winRatePct', 'totalTrades',
+          'wins', 'losses', 'netPnl', 'expectancy', 'maxDrawdownPct',
+          'demoMetrics', 'realMetrics', 'updatedIso'
+        ]);
+      allow delete: if false;
+    }
+
+    match /users/{userId}/phantomOperations/{operationId} {
+      function isValidPhantomOperation(data) {
+        return data.keys().hasAll([
+            'userId', 'idempotencyKey', 'strategyId', 'strategyName', 'strategyVersion',
+            'accountMode', 'stage', 'pair', 'timeframe', 'direction', 'contractType',
+            'stake', 'payout', 'entryPrice', 'exitPrice', 'result', 'pnl',
+            'orderStatus', 'brokerOrderId', 'decisionReason', 'executedAt', 'settledAt', 'createdAt'
+          ])
+          && data.keys().hasOnly([
+            'userId', 'idempotencyKey', 'strategyId', 'strategyName', 'strategyVersion',
+            'accountMode', 'stage', 'pair', 'timeframe', 'direction', 'contractType',
+            'stake', 'payout', 'entryPrice', 'exitPrice', 'result', 'pnl',
+            'orderStatus', 'brokerOrderId', 'decisionReason', 'executedAt', 'settledAt', 'createdAt'
+          ])
+          && data.userId == userId
+          && data.idempotencyKey is string && data.idempotencyKey.size() >= 1 && data.idempotencyKey.size() <= 128
+          && data.strategyId is string && data.strategyId.size() >= 1 && data.strategyId.size() <= 128
+          && data.strategyName is string && data.strategyName.size() >= 1 && data.strategyName.size() <= 160
+          && data.strategyVersion is number && data.strategyVersion >= 1
+          && data.accountMode in ['demo', 'real']
+          && data.stage in ['demo_validation', 'continuous_demo', 'continuous_real']
+          && data.pair is string && data.pair.size() >= 1 && data.pair.size() <= 24
+          && data.timeframe in ['1m', '5m', '15m']
+          && data.direction in ['BUY', 'SELL']
+          && data.contractType is string && data.contractType.size() >= 1 && data.contractType.size() <= 32
+          && data.stake is number && data.stake > 0
+          && data.payout is number && data.payout >= 0
+          && data.entryPrice is number
+          && data.exitPrice is number
+          && data.result in ['pending', 'win', 'loss', 'rejected', 'cancelled']
+          && data.pnl is number
+          && data.orderStatus in ['confirmed', 'settled', 'rejected', 'blocked']
+          && data.brokerOrderId is string && data.brokerOrderId.size() <= 128
+          && data.decisionReason is string && data.decisionReason.size() <= 400
+          && data.executedAt is string && data.executedAt.size() <= 64
+          && data.settledAt is string && data.settledAt.size() <= 64
+          && data.createdAt is timestamp;
+      }
+
+      allow get: if operationId.matches('^[a-zA-Z0-9_\\-]+$') && operationId.size() <= 128 && isVerifiedOwner(userId);
+      allow list: if isVerifiedOwner(userId) && resource.data.userId == request.auth.uid;
+      allow create: if operationId.matches('^[a-zA-Z0-9_\\-]+$') && operationId.size() <= 128
+        && isVerifiedOwner(userId)
+        && isValidPhantomOperation(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+      allow update: if operationId.matches('^[a-zA-Z0-9_\\-]+$') && operationId.size() <= 128
+        && isVerifiedOwner(userId)
+        && resource.data.orderStatus == 'confirmed'
+        && isValidPhantomOperation(request.resource.data)
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.idempotencyKey == resource.data.idempotencyKey
+        && request.resource.data.strategyId == resource.data.strategyId
+        && request.resource.data.brokerOrderId == resource.data.brokerOrderId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'entryPrice', 'exitPrice', 'result', 'pnl', 'orderStatus', 'settledAt'
+        ]);
+      allow delete: if false;
+    }
+  }
+}

@@ -1,0 +1,43 @@
+================================================================================
+PROMPT DE RECRIAÇÃO COMPLETO - LOXUS AI MULTI-MARKET QUANTITATIVE TRADING PLATFORM
+================================================================================
+
+Visão Geral da Aplicação:
+Desenvolva uma plataforma web avançada de negociação quantitativa automatizada de nível institucional chamada "LOXUS AI". A aplicação é construída em React (TypeScript) com Tailwind CSS no frontend e Node.js (Express + TypeScript) no backend. O sistema integra duas grandes corretoras com execução real (sem simulações):
+1. **Deriv**: Operações de Rise/Fall (Opções Digitais) via API WebSocket oficial, Strategy Hunter (varredura simultânea de índices sintéticos), Sniper Extreme / Perfect Pattern Engine, gestão de recuperação de stake e circuit breakers.
+2. **Exness (Multi-Market)**: Conexão a contas reais MT4/MT5 via MetaApi Cloud / MT5 Bridge (com suporte a 20 ativos: Forex, Metais, Criptos, Índices e Energias), scanner técnico em tempo real (RSI, MACD, Bollinger, ATR, ADX), execução de ordens BUY/SELL com lotes customizados.
+3. **Loxus Vision & AI Assistant**: Motor de visão computacional e análise visual com backtest, integrado a um chat inteligente de IA (via UnoRouter e Gemini server-side) capaz de interpretar comandos em linguagem natural (ex: "Alavanque minha conta de 10 para 100 USD", "Mude a taxa de acerto alvo para 90%", "Análise de mercados").
+
+---
+
+ARQUITETURA TÉCNICA E MÓDULOS OBRIGATÓRIOS:
+
+1. BACKEND & SEGURANÇA (Node.js + Express + TypeScript):
+   - Arquitetura segura baseada em proxy server-side para chaves de API (`METAAPI_TOKEN`, `UNOROUTER_API_KEY`, tokens da Deriv). Zero exposição de credenciais no frontend.
+   - Serviços dedicados em `/server/services/`:
+     * `exnessBrokerService.ts`: Provisionamento e conexão automatizada de contas MetaApi (com tratamento de `magic: 0`, `manualTrades: true`, resolução dinâmica de servidores em `accountRegions`, e tratamento de erros de gateway 502/429 com retry exponencial).
+     * `derivRiseFallService.ts` & `derivAdapter.ts`: Integração WebSocket com a Deriv, cálculo de taxas de acerto alvo (75% a 100%), varredura multi-ativo.
+     * `strategyHunterEngine.ts` & `perfectPatternEngine.ts`: Motores de confluência, padrões de alta probabilidade e varredura de índices sintéticos.
+     * `unorouterService.ts`: Proxy e processamento de chat de IA com os modelos gratuitos e Gemini server-side, interpretando comandos de alavancagem (`customGoal`) e metas de ganho.
+     * `visionAnalysisEngine.ts`, `visionCvEngine.ts`, `visionBacktestEngine.ts`: Análise visual automatizada de gráficos, backtest de estratégias de visão computacional.
+     * `riskManager.ts`: Gestão de risco rigorosa, circuit breaker e stop loss/take profit automáticos.
+
+2. FRONTEND (React + Vite + TypeScript + Tailwind CSS):
+   - Interface com tema profissional "Dark Cyber / FinTech", visual limpo, responsivo e sem elementos simulados.
+   - Navegação por Abas / Módulos Modulares:
+     * `DashboardView.tsx`: Visão geral consolidada de capital, lucros, gráficos e atalhos rápidos.
+     * `DerivRiseFallView.tsx`: Módulo de operações Rise/Fall da Deriv com seletores de taxa de acerto alvo (75%–100%), painel Strategy Hunter e Sniper Extreme.
+     * `ExnessTradingView.tsx`: Módulo Exness Multi-Market com 20 ativos, formulário de 3 campos oficiais (Login da Conta MT4/MT5, Senha de Negociação, Servidor ex: `Exness-MT5Trial11`, `Exness-MT5Real14`), seletor de plataforma MT5/MT4, e scanner técnico em tempo real.
+     * `UnoRouterModelsView.tsx` / Chat Assistant: Assistente inteligente flutuante com rolagem inteligente (scroll lock avançado), capaz de executar comandos de alavancagem em tempo real.
+     * `LoxusVisionView.tsx`: Módulo de inteligência visual, backtests de imagens/gráficos e detecção de padrões.
+     * `RiskManagementView.tsx` & `GoalsEntriesView.tsx`: Configuração de gestão de banca, metas de alavancagem, histórico de operações e auditoria de taxa de acerto real.
+     * `OperationsHistoryView.tsx`: Histórico detalhado e auditado de ordens executadas.
+
+3. PERSISTÊNCIA E DADOS:
+   - Persistência estruturada em Firebase Firestore e autenticação via Firebase Auth para contas de usuário.
+   - Regras de segurança robustas para isolamento de dados por usuário.
+
+4. DIRETRIZES DE IMPLEMENTAÇÃO:
+   - Código limpo, modular, com tipagem estrita em TypeScript.
+   - Tratamento de erros abrangente em todas as chamadas assíncronas e conexões WebSocket/MetaApi.
+   - Pronto para compilação estrita com `tsc --noEmit` e `vite build`.

@@ -1,0 +1,46 @@
+{
+  "strategy": {
+    "scoreMin": 6.5,
+    "minConfluencePct": 75,
+    "cooldownSeconds": 2,
+    "entryOnClosedCandleOnly": false,
+    "tickVetoMaxAdverseAtr": 0.65,
+    "allowCounterTrend": false
+  },
+  "lateralityFilter": {
+    "enabled": true,
+    "adxPeriod": 14,
+    "minAdx14": 14,
+    "atrShortPeriod": 5,
+    "atrLongPeriod": 20,
+    "minAtrShortLongRatio": 0.65,
+    "minBbBandwidthPct": 0.015
+  },
+  "volatilityAndPayoutFilter": {
+    "atrPeriod": 14,
+    "minAtrPct": 0.008,
+    "maxAtrPct": 0.65,
+    "minPayoutPct": 0
+  },
+  "timeFilterUtc": {
+    "enabled": false,
+    "blockHourRolloverMinutesBefore": 0,
+    "blockHourRolloverMinutesAfter": 0,
+    "blockedUtcWindows": [],
+    "sessionOpenBlockWindows": []
+  },
+  "recovery": {
+    "enabled": false,
+    "maxDepth": 2,
+    "multiplier": 2.0,
+    "resetAfterMaxDepth": true
+  },
+  "circuitBreaker": {
+    "enabled": true,
+    "maxSessionLosses": 6,
+    "maxConsecutiveLosses": 4
+  },
+  "logging": {
+    "maxSignalLogs": 60
+  }
+}
