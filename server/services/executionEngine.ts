@@ -67,7 +67,7 @@ export function defaultConfig(userId: string): TradingConfig {
     timeframe: '1m',
     selectedAiModelId: '',
     selectedAiModelName: 'Nenhum modelo selecionado',
-    selectedAiProvider: 'UnoRouter',
+    selectedAiProvider: 'BazaarLink',
     autoModeAuthorized: false,
     goalType: 'daily',
     goalAmount: 100,
@@ -166,7 +166,7 @@ export function buildPreflightChecks(
   const metrics = computeSessionMetrics(session.operations);
   const currency = connection.currency || 'BRL';
   const xkiroConfigured = isXkiroConfigured();
-  const modelReady = !xkiroConfigured || Boolean(config.selectedAiModelId);
+  const modelReady = xkiroConfigured && config.selectedAiGateway === 'bazaarlink' && Boolean(config.selectedAiModelId);
 
   return [
     {
@@ -235,10 +235,8 @@ export function buildPreflightChecks(
         : !connection.executionEnabled
           ? `Conecte sua conta na ${connection.brokerName} com permissão de operação`
           : !modelReady
-            ? 'Selecione um modelo UnoRouter disponível na aba Modelos de IA'
-            : xkiroConfigured
-              ? `Operacional (${connection.brokerName} + UnoRouter)`
-              : `Operacional (${connection.brokerName} + Análise Quantitativa)`,
+            ? 'Configure a chave BazaarLink e selecione um modelo na aba Modelos de IA'
+            : `Operacional (${connection.brokerName} + BazaarLink)`,
     },
   ];
 }
@@ -333,6 +331,18 @@ export async function runSingleAnalysisCycle(
         candleTime: latestCandle.time,
         price: latestCandle.close,
         indicators: quant.indicators,
+      };
+    } else if (isXkiroConfigured() && session.config.selectedAiModelId &&
+      (quant.quantDecision === 'NO_TRADE' || quant.quantConfidence < HIGH_PRECISION_MIN_CONFIDENCE)) {
+      // An AI response cannot override the quantitative safety gate. Avoid spending
+      // the limited model quota on signals that can never become an order.
+      analysis = {
+        id: crypto.randomUUID(), asset, timeframe, decision: 'NO_TRADE',
+        confidence: quant.quantConfidence,
+        reason: `Aguardando confirmação técnica antes de consultar a IA. ${quant.quantReason}`,
+        modelId: session.config.selectedAiModelId, modelSource: 'quantitative_only',
+        timestamp: new Date().toISOString(), candleTime: latestCandle.time,
+        price: latestCandle.close, indicators: quant.indicators,
       };
     } else if (isXkiroConfigured() && session.config.selectedAiModelId) {
       const llm = await evaluateWithXkiroModel({

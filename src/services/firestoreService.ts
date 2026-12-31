@@ -36,7 +36,7 @@ export function buildDefaultTradingConfig(userId: string): TradingConfig {
     timeframe: '1m',
     selectedAiModelId: '',
     selectedAiModelName: 'Nenhum modelo selecionado',
-    selectedAiProvider: 'UnoRouter',
+    selectedAiProvider: 'BazaarLink',
     autoModeAuthorized: false,
     goalType: 'daily',
     goalAmount: 100,
@@ -84,7 +84,12 @@ export async function loadOrCreateTradingConfig(userId: string): Promise<Trading
     const ref = doc(db, 'users', userId, 'configs', 'default');
     const snap = await getDoc(ref);
     if (snap.exists()) {
-      return snap.data() as TradingConfig;
+      const saved = snap.data() as TradingConfig;
+      // The old selection belonged to another gateway and must not be reused.
+      if (saved.selectedAiGateway !== 'bazaarlink') {
+        return { ...saved, selectedAiModelId: '', selectedAiModelName: 'Nenhum modelo selecionado', selectedAiProvider: 'BazaarLink', selectedAiGateway: 'bazaarlink' };
+      }
+      return saved;
     }
     const defaults = buildDefaultTradingConfig(userId);
     await setDoc(ref, {
@@ -111,6 +116,7 @@ export async function saveTradingConfig(userId: string, config: TradingConfig): 
     selectedAiModelId: config.selectedAiModelId.slice(0, 160),
     selectedAiModelName: config.selectedAiModelName.slice(0, 160),
     selectedAiProvider: config.selectedAiProvider.slice(0, 100),
+    selectedAiGateway: 'bazaarlink',
     autoModeAuthorized: Boolean(config.autoModeAuthorized),
     goalType: config.goalType,
     goalAmount: Math.max(1, Math.min(1000000, config.goalAmount)),

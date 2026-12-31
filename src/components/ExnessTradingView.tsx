@@ -619,7 +619,7 @@ export const ExnessTradingView: React.FC = () => {
 
       {/* AI Command Chat & Control Grid */}
       <div className="grid lg:grid-cols-12 gap-6">
-        {/* Terminal de Comandos de IA (Chat Interativo Real via UnoRouter) */}
+        {/* Terminal de Comandos de IA (Chat Interativo Real via BazaarLink) */}
         <div className="lg:col-span-7 bg-[#0F1629] border border-slate-800/90 rounded-2xl p-5 space-y-4 flex flex-col justify-between">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
             <div className="flex items-center gap-2">
@@ -631,10 +631,10 @@ export const ExnessTradingView: React.FC = () => {
                 <p className="text-[11px] font-mono text-slate-400">
                   {state?.aiConfigured
                     ? state.aiModelId?.includes('fallback')
-                      ? `IA ativa: ${state.aiModelId} · adicione UNOROUTER_API_KEY para usar modelo gratuito UnoRouter`
+                      ? `IA ativa: ${state.aiModelId} · adicione BAZAARLINK_API_KEY para usar modelo gratuito BazaarLink`
                       : state.aiModelId
-                        ? `Modelo gratuito UnoRouter ativo: ${state.aiModelId}`
-                        : 'Buscando melhor modelo gratuito no UnoRouter...'
+                        ? `Modelo gratuito BazaarLink ativo: ${state.aiModelId}`
+                        : 'Buscando melhor modelo gratuito no BazaarLink...'
                     : 'IA não configurada no servidor'}
                 </p>
               </div>
@@ -664,7 +664,7 @@ export const ExnessTradingView: React.FC = () => {
                 </p>
                 <p className="text-rose-200/85">
                   {state?.aiModelError ||
-                    'Configure UNOROUTER_API_KEY nos segredos do servidor (Settings → Environment).'}
+                    'Configure BAZAARLINK_API_KEY nos segredos do servidor (Settings → Environment).'}
                 </p>
               </div>
             </div>
@@ -745,7 +745,7 @@ export const ExnessTradingView: React.FC = () => {
               placeholder={
                 state?.aiConfigured
                   ? "Converse ou dê comandos reais (Ex: 'Analise XAUUSD e ajuste para 90%')..."
-                  : 'Configure UNOROUTER_API_KEY em Settings → Environment para ativar a IA real...'
+                  : 'Configure BAZAARLINK_API_KEY em Settings → Environment para ativar a IA real...'
               }
               value={chatInput}
               onChange={(e) => setChatInput(e.target.value)}

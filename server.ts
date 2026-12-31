@@ -436,6 +436,11 @@ async function startServer() {
         ...next,
         userId: req.uid!,
       };
+      if (session.config.selectedAiGateway !== 'bazaarlink') {
+        session.config.selectedAiModelId = '';
+        session.config.selectedAiModelName = 'Nenhum modelo selecionado';
+        session.config.selectedAiProvider = 'BazaarLink';
+      }
     }
 
     if (Array.isArray(body.operations)) {

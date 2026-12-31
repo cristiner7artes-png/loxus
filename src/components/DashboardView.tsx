@@ -446,7 +446,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             onClick={() => onNavigate('models')}
             className="w-full py-2.5 px-3 rounded-lg bg-slate-800/80 hover:bg-slate-800 border border-slate-700 text-xs font-medium text-slate-200 transition-colors cursor-pointer"
           >
-            Trocar modelo de IA (UnoRouter)
+            Trocar modelo de IA (BazaarLink)
           </button>
         </div>
       </div>

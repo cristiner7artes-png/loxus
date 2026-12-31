@@ -315,7 +315,7 @@ function LoxusPlatform() {
       setXkiroModels(data.models);
       setXkiroError(data.error);
     } catch (err) {
-      setXkiroError(err instanceof Error ? err.message : 'Erro ao consultar UnoRouter.');
+      setXkiroError(err instanceof Error ? err.message : 'Erro ao consultar BazaarLink.');
     } finally {
       setXkiroLoading(false);
     }
@@ -2078,6 +2078,7 @@ function LoxusPlatform() {
                   selectedAiModelId: model.id,
                   selectedAiModelName: model.name,
                   selectedAiProvider: model.provider,
+                  selectedAiGateway: 'bazaarlink',
                 });
               }}
             />

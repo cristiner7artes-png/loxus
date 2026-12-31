@@ -65,6 +65,7 @@ export interface TradingConfig {
   selectedAiModelId: string;
   selectedAiModelName: string;
   selectedAiProvider: string;
+  selectedAiGateway?: 'bazaarlink';
   autoModeAuthorized: boolean;
   goalType: GoalType;
   goalAmount: number;

@@ -11,14 +11,45 @@ import type {
   XkiroModel,
 } from '../../src/types/loxus.ts';
 
-const DEFAULT_UNOROUTER_BASE_URL = 'https://api.unorouter.com/v1';
+const DEFAULT_BAZAARLINK_BASE_URL = 'https://api.bazaarlink.ai/v1';
+
+// Honor provider rate limits across requests made by this server.
+const modelCooldowns = new Map<string, number>();
+const FREE_MODEL_COOLDOWN_MS = 65_000;
+
+function reserveModelRequest(modelId: string): number {
+  const now = Date.now();
+  const until = modelCooldowns.get(modelId) || 0;
+  if (until > now) return until;
+  modelCooldowns.delete(modelId);
+  return 0;
+}
+
+function applyRateLimit(modelId: string, retryAfter: string | null): number {
+  const now = Date.now();
+  const seconds = retryAfter ? Number(retryAfter) : NaN;
+  const date = retryAfter && !Number.isFinite(seconds) ? Date.parse(retryAfter) : NaN;
+  const until = Number.isFinite(seconds) && seconds >= 0
+    ? now + seconds * 1000 + 1000
+    : Number.isFinite(date) && date > now
+      ? date + 1000
+      : now + FREE_MODEL_COOLDOWN_MS;
+  const next = Math.max(modelCooldowns.get(modelId) || 0, until);
+  modelCooldowns.set(modelId, next);
+  return next;
+}
+
+function cooldownMessage(until: number): string {
+  const seconds = Math.max(1, Math.ceil((until - Date.now()) / 1000));
+  return `Limite de solicitações do BazaarLink atingido. Aguarde aproximadamente ${seconds} segundos para uma nova análise.`;
+}
 
 function getBaseUrl(): string {
-  return DEFAULT_UNOROUTER_BASE_URL;
+  return DEFAULT_BAZAARLINK_BASE_URL;
 }
 
 function getXkiroApiKey(): string | undefined {
-  const key = process.env.UNOROUTER_API_KEY?.trim();
+  const key = process.env.BAZAARLINK_API_KEY?.trim();
   return key && key.length > 0 ? key : undefined;
 }
 
@@ -72,7 +103,7 @@ export async function fetchXkiroModels(): Promise<{
       configured: false,
       models: [],
       error:
-        'A chave UnoRouter ainda não foi configurada. Adicione-a no formulário seguro para consultar os modelos.',
+        'A chave BazaarLink ainda não foi configurada. Adicione-a no formulário seguro para consultar os modelos.',
     };
   }
 
@@ -93,7 +124,7 @@ export async function fetchXkiroModels(): Promise<{
       return {
         configured: true,
         models: [],
-        error: `UnoRouter retornou status ${res.status}${text ? `: ${text.slice(0, 140)}` : ''}.`,
+        error: `BazaarLink retornou status ${res.status}${text ? `: ${text.slice(0, 140)}` : ''}.`,
       };
     }
 
@@ -122,7 +153,7 @@ export async function fetchXkiroModels(): Promise<{
         const provider =
           m.provider ||
           m.owned_by ||
-          (m.id.includes('/') ? m.id.split('/')[0] : 'UnoRouter');
+          (m.id.includes('/') ? m.id.split('/')[0] : 'BazaarLink');
 
         return {
           id: m.id,
@@ -140,7 +171,7 @@ export async function fetchXkiroModels(): Promise<{
     return {
       configured: true,
       models: [],
-      error: err instanceof Error ? err.message : 'Falha ao conectar ao serviço UnoRouter.',
+      error: err instanceof Error ? err.message : 'Falha ao conectar ao serviço BazaarLink.',
     };
   }
 }
@@ -159,12 +190,12 @@ export async function pickBestFreeXkiroModel(
       ok: false,
       modelId: prefList[0] || '',
       modelName: '',
-      error: res.error || 'Nenhum modelo disponível no UnoRouter.',
+      error: res.error || 'Nenhum modelo disponível no BazaarLink.',
     };
   }
   const pool = res.models.filter((m) => m.pricingType === 'free');
   if (pool.length === 0) {
-    return { ok: false, modelId: '', modelName: '', error: 'Nenhum modelo gratuito disponível no UnoRouter.' };
+    return { ok: false, modelId: '', modelName: '', error: 'Nenhum modelo gratuito disponível no BazaarLink.' };
   }
   for (const pref of prefList) {
     const found = pool.find((m) => m.id.toLowerCase() === pref.toLowerCase()) ||
@@ -200,10 +231,16 @@ export async function evaluateWithXkiroModel(params: {
       ok: false,
       decision: 'NO_TRADE',
       confidence: 0,
-      reason: 'Chave UnoRouter não configurada no servidor.',
+      reason: 'Chave BazaarLink não configurada no servidor.',
       modelId,
-      error: 'Chave UnoRouter não configurada no servidor.',
+      error: 'Chave BazaarLink não configurada no servidor.',
     };
+  }
+
+  const cooldownUntil = reserveModelRequest(modelId);
+  if (cooldownUntil) {
+    const reason = cooldownMessage(cooldownUntil);
+    return { ok: false, decision: 'NO_TRADE', confidence: 0, reason, modelId, error: reason };
   }
 
   const lastCandles = (recentCandles || []).slice(-6).map((c) => ({
@@ -213,7 +250,7 @@ export async function evaluateWithXkiroModel(params: {
     c: c.close,
   }));
 
-  const systemPrompt = `Você é um motor quantitativo de trading na LOXUS AI conectado ao gateway UnoRouter.
+  const systemPrompt = `Você é um motor quantitativo de trading na LOXUS AI conectado ao gateway BazaarLink.
 Analise os indicadores técnicos e candles e decida estritamente entre: "CALL", "PUT" ou "NO_TRADE".
 Responda APENAS JSON válido (sem markdown):
 {"decision":"CALL"|"PUT"|"NO_TRADE","confidence":number,"reason":"texto curto"}`;
@@ -248,14 +285,18 @@ Leitura Quantitativa: ${quantDecision ?? 'NO_TRADE'} (${quantConfidence ?? 0}%)
     clearTimeout(timer);
 
     if (!res.ok) {
+      if (res.status === 429) {
+        const reason = cooldownMessage(applyRateLimit(modelId, res.headers.get('retry-after')));
+        return { ok: false, decision: 'NO_TRADE', confidence: 0, reason, modelId, error: reason };
+      }
       const txt = await res.text().catch(() => '');
       return {
         ok: false,
         decision: 'NO_TRADE',
         confidence: 0,
-        reason: `UnoRouter API erro ${res.status}: ${txt.slice(0, 120)}`,
+        reason: `BazaarLink API erro ${res.status}: ${txt.slice(0, 120)}`,
         modelId,
-        error: `UnoRouter API erro ${res.status}`,
+        error: `BazaarLink API erro ${res.status}`,
       };
     }
 
@@ -277,7 +318,7 @@ Leitura Quantitativa: ${quantDecision ?? 'NO_TRADE'} (${quantConfidence ?? 0}%)
       ok: true,
       decision,
       confidence: Number.isFinite(Number(parsed.confidence)) ? Number(parsed.confidence) : 75,
-      reason: String(parsed.reason || 'Análise concluída via UnoRouter.'),
+      reason: String(parsed.reason || 'Análise concluída via BazaarLink.'),
       modelId,
     };
   } catch (err) {
@@ -285,9 +326,9 @@ Leitura Quantitativa: ${quantDecision ?? 'NO_TRADE'} (${quantConfidence ?? 0}%)
       ok: false,
       decision: 'NO_TRADE',
       confidence: 0,
-      reason: err instanceof Error ? err.message : 'Erro ao consultar modelo no UnoRouter.',
+      reason: err instanceof Error ? err.message : 'Erro ao consultar modelo no BazaarLink.',
       modelId,
-      error: err instanceof Error ? err.message : 'Erro UnoRouter',
+      error: err instanceof Error ? err.message : 'Erro BazaarLink',
     };
   }
 }
@@ -346,7 +387,7 @@ export async function runExnessAiChatWithXkiro(params: {
   const apiKey = getXkiroApiKey();
   const baseUrl = getBaseUrl();
 
-  const systemPrompt = `Você é o assistente IA especialista em trading e automação Exness / Forex da LOXUS AI (gateway UnoRouter).
+  const systemPrompt = `Você é o assistente IA especialista em trading e automação Exness / Forex da LOXUS AI (gateway BazaarLink).
 Responda em português de forma clara, realista e objetiva.
 Se o usuário pedir alterações de configuração, meta, automação ou ordem manual, retorne um JSON no formato:
 {
@@ -384,9 +425,12 @@ Inclua dentro de "actions" APENAS as chaves explicitamente solicitadas pelo usu�
     let modelId = params.preferredModelId;
     if (!modelId) {
       const pick = await pickBestFreeXkiroModel();
-      if (!pick.ok || !pick.modelId) return { ok: false, modelId: '', reply: '', error: pick.error || 'Nenhum modelo gratuito disponível no UnoRouter.' };
+      if (!pick.ok || !pick.modelId) return { ok: false, modelId: '', reply: '', error: pick.error || 'Nenhum modelo gratuito disponível no BazaarLink.' };
       modelId = pick.modelId;
     }
+
+    const cooldownUntil = reserveModelRequest(modelId);
+    if (cooldownUntil) return { ok: false, modelId, reply: '', error: cooldownMessage(cooldownUntil) };
 
     try {
       const controller = new AbortController();
@@ -429,8 +473,10 @@ Inclua dentro de "actions" APENAS as chaves explicitamente solicitadas pelo usu�
             actions: parsed.actions,
           };
         }
+      } else if (res.status === 429) {
+        return { ok: false, modelId, reply: '', error: cooldownMessage(applyRateLimit(modelId, res.headers.get('retry-after')) ) };
       } else if (!isGeminiConfigured()) {
-        return { ok: false, modelId, reply: '', error: `UnoRouter retornou status ${res.status}. Confira sua chave e o acesso ao modelo.` };
+        return { ok: false, modelId, reply: '', error: `BazaarLink retornou status ${res.status}. Confira sua chave e o acesso ao modelo.` };
       }
     } catch (err) {
       if (!isGeminiConfigured()) {
@@ -438,7 +484,7 @@ Inclua dentro de "actions" APENAS as chaves explicitamente solicitadas pelo usu�
           ok: false,
           modelId,
           reply: '',
-          error: err instanceof Error ? err.message : 'Falha ao consultar o modelo UnoRouter.',
+          error: err instanceof Error ? err.message : 'Falha ao consultar o modelo BazaarLink.',
         };
       }
     }
@@ -474,6 +520,6 @@ Inclua dentro de "actions" APENAS as chaves explicitamente solicitadas pelo usu�
     modelId: '',
     reply: '',
     error:
-      'Chave UnoRouter não configurada. Adicione-a no formulário seguro para habilitar os modelos.',
+      'Chave BazaarLink não configurada. Adicione-a no formulário seguro para habilitar os modelos.',
   };
 }
