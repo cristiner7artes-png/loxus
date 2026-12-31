@@ -36,7 +36,7 @@ export function buildDefaultTradingConfig(userId: string): TradingConfig {
     timeframe: '1m',
     selectedAiModelId: '',
     selectedAiModelName: 'Nenhum modelo selecionado',
-    selectedAiProvider: 'Xkiro',
+    selectedAiProvider: 'UnoRouter',
     autoModeAuthorized: false,
     goalType: 'daily',
     goalAmount: 100,

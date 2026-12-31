@@ -67,7 +67,7 @@ export function defaultConfig(userId: string): TradingConfig {
     timeframe: '1m',
     selectedAiModelId: '',
     selectedAiModelName: 'Nenhum modelo selecionado',
-    selectedAiProvider: 'Xkiro',
+    selectedAiProvider: 'UnoRouter',
     autoModeAuthorized: false,
     goalType: 'daily',
     goalAmount: 100,
@@ -235,9 +235,9 @@ export function buildPreflightChecks(
         : !connection.executionEnabled
           ? `Conecte sua conta na ${connection.brokerName} com permissão de operação`
           : !modelReady
-            ? 'Selecione um modelo Xkiro disponível na aba Modelos de IA'
+            ? 'Selecione um modelo UnoRouter disponível na aba Modelos de IA'
             : xkiroConfigured
-              ? `Operacional (${connection.brokerName} + Xkiro)`
+              ? `Operacional (${connection.brokerName} + UnoRouter)`
               : `Operacional (${connection.brokerName} + Análise Quantitativa)`,
     },
   ];

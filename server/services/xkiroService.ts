@@ -11,18 +11,14 @@ import type {
   XkiroModel,
 } from '../../src/types/loxus.ts';
 
-const DEFAULT_XKIRO_BASE_URL = 'https://api.xkiro.com/v1';
+const DEFAULT_UNOROUTER_BASE_URL = 'https://api.unorouter.com/v1';
 
 function getBaseUrl(): string {
-  return (
-    process.env.XKIRO_BASE_URL ||
-    process.env.UNOROUTER_BASE_URL ||
-    DEFAULT_XKIRO_BASE_URL
-  ).replace(/\/+$/, '');
+  return DEFAULT_UNOROUTER_BASE_URL;
 }
 
 function getXkiroApiKey(): string | undefined {
-  const key = (process.env.XKIRO_API_KEY || process.env.UNOROUTER_API_KEY)?.trim();
+  const key = process.env.UNOROUTER_API_KEY?.trim();
   return key && key.length > 0 ? key : undefined;
 }
 
@@ -76,7 +72,7 @@ export async function fetchXkiroModels(): Promise<{
       configured: false,
       models: [],
       error:
-        'Chave XKIRO_API_KEY não configurada nas variáveis de ambiente do servidor. Configure-a para consultar os modelos reais do Xkiro.',
+        'A chave UnoRouter ainda não foi configurada. Adicione-a no formulário seguro para consultar os modelos.',
     };
   }
 
@@ -97,7 +93,7 @@ export async function fetchXkiroModels(): Promise<{
       return {
         configured: true,
         models: [],
-        error: `Xkiro retornou status ${res.status}${text ? `: ${text.slice(0, 140)}` : ''}.`,
+        error: `UnoRouter retornou status ${res.status}${text ? `: ${text.slice(0, 140)}` : ''}.`,
       };
     }
 
@@ -116,8 +112,7 @@ export async function fetchXkiroModels(): Promise<{
           m.pricing?.completion !== undefined ? Number(m.pricing.completion) : NaN;
         const looksFree =
           m.is_free === true ||
-          m.id.toLowerCase().includes(':free') ||
-          m.id.toLowerCase().includes('free') ||
+          m.id.toLowerCase().endsWith(':free') ||
           (!Number.isNaN(promptCost) &&
             promptCost === 0 &&
             !Number.isNaN(completionCost) &&
@@ -127,7 +122,7 @@ export async function fetchXkiroModels(): Promise<{
         const provider =
           m.provider ||
           m.owned_by ||
-          (m.id.includes('/') ? m.id.split('/')[0] : 'Xkiro');
+          (m.id.includes('/') ? m.id.split('/')[0] : 'UnoRouter');
 
         return {
           id: m.id,
@@ -145,7 +140,7 @@ export async function fetchXkiroModels(): Promise<{
     return {
       configured: true,
       models: [],
-      error: err instanceof Error ? err.message : 'Falha ao conectar ao serviço Xkiro.',
+      error: err instanceof Error ? err.message : 'Falha ao conectar ao serviço UnoRouter.',
     };
   }
 }
@@ -164,13 +159,13 @@ export async function pickBestFreeXkiroModel(
       ok: false,
       modelId: prefList[0] || '',
       modelName: '',
-      error: res.error || 'Nenhum modelo disponível no Xkiro.',
+      error: res.error || 'Nenhum modelo disponível no UnoRouter.',
     };
   }
-  const freeModels = res.models.filter(
-    (m) => m.pricingType === 'free' || m.id.toLowerCase().includes('free')
-  );
-  const pool = freeModels.length > 0 ? freeModels : res.models;
+  const pool = res.models.filter((m) => m.pricingType === 'free');
+  if (pool.length === 0) {
+    return { ok: false, modelId: '', modelName: '', error: 'Nenhum modelo gratuito disponível no UnoRouter.' };
+  }
   for (const pref of prefList) {
     const found = pool.find((m) => m.id.toLowerCase() === pref.toLowerCase()) ||
       pool.find((m) => m.id.toLowerCase().includes(pref.toLowerCase()));
@@ -205,9 +200,9 @@ export async function evaluateWithXkiroModel(params: {
       ok: false,
       decision: 'NO_TRADE',
       confidence: 0,
-      reason: 'Chave XKIRO_API_KEY não configurada no servidor.',
+      reason: 'Chave UnoRouter não configurada no servidor.',
       modelId,
-      error: 'Chave XKIRO_API_KEY não configurada no servidor.',
+      error: 'Chave UnoRouter não configurada no servidor.',
     };
   }
 
@@ -218,7 +213,7 @@ export async function evaluateWithXkiroModel(params: {
     c: c.close,
   }));
 
-  const systemPrompt = `Você é um motor quantitativo de trading na LOXUS AI conectado ao gateway Xkiro.
+  const systemPrompt = `Você é um motor quantitativo de trading na LOXUS AI conectado ao gateway UnoRouter.
 Analise os indicadores técnicos e candles e decida estritamente entre: "CALL", "PUT" ou "NO_TRADE".
 Responda APENAS JSON válido (sem markdown):
 {"decision":"CALL"|"PUT"|"NO_TRADE","confidence":number,"reason":"texto curto"}`;
@@ -258,9 +253,9 @@ Leitura Quantitativa: ${quantDecision ?? 'NO_TRADE'} (${quantConfidence ?? 0}%)
         ok: false,
         decision: 'NO_TRADE',
         confidence: 0,
-        reason: `Xkiro API erro ${res.status}: ${txt.slice(0, 120)}`,
+        reason: `UnoRouter API erro ${res.status}: ${txt.slice(0, 120)}`,
         modelId,
-        error: `Xkiro API erro ${res.status}`,
+        error: `UnoRouter API erro ${res.status}`,
       };
     }
 
@@ -282,7 +277,7 @@ Leitura Quantitativa: ${quantDecision ?? 'NO_TRADE'} (${quantConfidence ?? 0}%)
       ok: true,
       decision,
       confidence: Number.isFinite(Number(parsed.confidence)) ? Number(parsed.confidence) : 75,
-      reason: String(parsed.reason || 'Análise concluída via Xkiro.'),
+      reason: String(parsed.reason || 'Análise concluída via UnoRouter.'),
       modelId,
     };
   } catch (err) {
@@ -290,9 +285,9 @@ Leitura Quantitativa: ${quantDecision ?? 'NO_TRADE'} (${quantConfidence ?? 0}%)
       ok: false,
       decision: 'NO_TRADE',
       confidence: 0,
-      reason: err instanceof Error ? err.message : 'Erro ao consultar modelo no Xkiro.',
+      reason: err instanceof Error ? err.message : 'Erro ao consultar modelo no UnoRouter.',
       modelId,
-      error: err instanceof Error ? err.message : 'Erro Xkiro',
+      error: err instanceof Error ? err.message : 'Erro UnoRouter',
     };
   }
 }
@@ -351,7 +346,7 @@ export async function runExnessAiChatWithXkiro(params: {
   const apiKey = getXkiroApiKey();
   const baseUrl = getBaseUrl();
 
-  const systemPrompt = `Você é o assistente IA especialista em trading e automação Exness / Forex da LOXUS AI (gateway Xkiro).
+  const systemPrompt = `Você é o assistente IA especialista em trading e automação Exness / Forex da LOXUS AI (gateway UnoRouter).
 Responda em português de forma clara, realista e objetiva.
 Se o usuário pedir alterações de configuração, meta, automação ou ordem manual, retorne um JSON no formato:
 {
@@ -389,7 +384,8 @@ Inclua dentro de "actions" APENAS as chaves explicitamente solicitadas pelo usu�
     let modelId = params.preferredModelId;
     if (!modelId) {
       const pick = await pickBestFreeXkiroModel();
-      modelId = pick.modelId || 'openai/gpt-4o-mini';
+      if (!pick.ok || !pick.modelId) return { ok: false, modelId: '', reply: '', error: pick.error || 'Nenhum modelo gratuito disponível no UnoRouter.' };
+      modelId = pick.modelId;
     }
 
     try {
@@ -433,6 +429,8 @@ Inclua dentro de "actions" APENAS as chaves explicitamente solicitadas pelo usu�
             actions: parsed.actions,
           };
         }
+      } else if (!isGeminiConfigured()) {
+        return { ok: false, modelId, reply: '', error: `UnoRouter retornou status ${res.status}. Confira sua chave e o acesso ao modelo.` };
       }
     } catch (err) {
       if (!isGeminiConfigured()) {
@@ -440,7 +438,7 @@ Inclua dentro de "actions" APENAS as chaves explicitamente solicitadas pelo usu�
           ok: false,
           modelId,
           reply: '',
-          error: err instanceof Error ? err.message : 'Falha ao consultar o modelo Xkiro.',
+          error: err instanceof Error ? err.message : 'Falha ao consultar o modelo UnoRouter.',
         };
       }
     }
@@ -476,6 +474,6 @@ Inclua dentro de "actions" APENAS as chaves explicitamente solicitadas pelo usu�
     modelId: '',
     reply: '',
     error:
-      'Chave XKIRO_API_KEY não configurada nas variáveis de ambiente do servidor. Adicione XKIRO_API_KEY para habilitar os modelos Xkiro.',
+      'Chave UnoRouter não configurada. Adicione-a no formulário seguro para habilitar os modelos.',
   };
 }

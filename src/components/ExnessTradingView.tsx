@@ -466,7 +466,7 @@ export const ExnessTradingView: React.FC = () => {
               <li><strong>Servidor:</strong> servidor exato mostrado pela Exness (ex.: <em>Exness-MT5Real14</em> ou <em>Exness-MT5Trial</em>).</li>
             </ul>
             <p className="text-[11px] text-slate-400 pt-1">
-              O servidor autentica diretamente com o broker via gateway MT4/MT5 configurado em <em>Settings → Secrets</em> (<code className="text-cyan-300">METAAPI_TOKEN</code> ou <code className="text-cyan-300">EXNESS_MT5_BRIDGE_URL</code>), sem simulação.
+              O servidor autentica diretamente com o broker via gateway MT4/MT5 configurado em <em>Settings → Environment</em> (<code className="text-cyan-300">METAAPI_TOKEN</code> ou <code className="text-cyan-300">EXNESS_MT5_BRIDGE_URL</code>), sem simulação.
             </p>
           </div>
 
@@ -619,7 +619,7 @@ export const ExnessTradingView: React.FC = () => {
 
       {/* AI Command Chat & Control Grid */}
       <div className="grid lg:grid-cols-12 gap-6">
-        {/* Terminal de Comandos de IA (Chat Interativo Real via Xkiro) */}
+        {/* Terminal de Comandos de IA (Chat Interativo Real via UnoRouter) */}
         <div className="lg:col-span-7 bg-[#0F1629] border border-slate-800/90 rounded-2xl p-5 space-y-4 flex flex-col justify-between">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
             <div className="flex items-center gap-2">
@@ -631,10 +631,10 @@ export const ExnessTradingView: React.FC = () => {
                 <p className="text-[11px] font-mono text-slate-400">
                   {state?.aiConfigured
                     ? state.aiModelId?.includes('fallback')
-                      ? `IA ativa: ${state.aiModelId} · adicione XKIRO_API_KEY para usar modelo gratuito Xkiro`
+                      ? `IA ativa: ${state.aiModelId} · adicione UNOROUTER_API_KEY para usar modelo gratuito UnoRouter`
                       : state.aiModelId
-                        ? `Modelo gratuito Xkiro ativo: ${state.aiModelId}`
-                        : 'Buscando melhor modelo gratuito no Xkiro...'
+                        ? `Modelo gratuito UnoRouter ativo: ${state.aiModelId}`
+                        : 'Buscando melhor modelo gratuito no UnoRouter...'
                     : 'IA não configurada no servidor'}
                 </p>
               </div>
@@ -664,7 +664,7 @@ export const ExnessTradingView: React.FC = () => {
                 </p>
                 <p className="text-rose-200/85">
                   {state?.aiModelError ||
-                    'Configure XKIRO_API_KEY nos segredos do servidor (Settings → Secrets).'}
+                    'Configure UNOROUTER_API_KEY nos segredos do servidor (Settings → Environment).'}
                 </p>
               </div>
             </div>
@@ -745,7 +745,7 @@ export const ExnessTradingView: React.FC = () => {
               placeholder={
                 state?.aiConfigured
                   ? "Converse ou dê comandos reais (Ex: 'Analise XAUUSD e ajuste para 90%')..."
-                  : 'Configure XKIRO_API_KEY em Settings → Secrets para ativar a IA real...'
+                  : 'Configure UNOROUTER_API_KEY em Settings → Environment para ativar a IA real...'
               }
               value={chatInput}
               onChange={(e) => setChatInput(e.target.value)}

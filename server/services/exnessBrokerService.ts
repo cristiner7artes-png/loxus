@@ -556,7 +556,7 @@ export function getOrCreateExnessSession(userId: string): ExnessRuntimeState {
       aiModelId: xkiroReady ? null : geminiReady ? 'gemini-2.5-flash (fallback)' : null,
       aiModelError: aiConfigured
         ? null
-        : 'Configure XKIRO_API_KEY (ou GEMINI_API_KEY) nas variáveis de ambiente do servidor.',
+        : 'Configure UNOROUTER_API_KEY (ou GEMINI_API_KEY) nas variáveis de ambiente do servidor.',
       statusMessage:
         'Cotações reais ativas. Conecte sua conta Exness (MetaApi Cloud ou MT5 Bridge) para liberar execução real.',
       lastError: null,
@@ -1307,7 +1307,7 @@ export async function connectExnessBroker(
         });
       } else {
         throw new Error(
-          `Para autenticar a conta ${login} no servidor "${server}" de forma real (sem simulação), adicione METAAPI_TOKEN ou EXNESS_MT5_BRIDGE_URL nos segredos do servidor (Settings → Secrets).`
+          `Para autenticar a conta ${login} no servidor "${server}" de forma real (sem simulação), adicione METAAPI_TOKEN ou EXNESS_MT5_BRIDGE_URL nos segredos do servidor (Settings → Environment).`
         );
       }
     } else if (params.providerMode === 'metaapi' && params.metaApiToken && params.metaApiAccountId) {
@@ -1458,7 +1458,7 @@ export async function getSyncedExnessState(userId: string): Promise<ExnessRuntim
     ) {
       const pick = await pickBestFreeXkiroModel(preferredFree);
       session.aiModelId = pick.modelId;
-      session.aiModelError = pick.ok ? null : pick.error || 'Modelo gratuito Xkiro indisponível.';
+      session.aiModelError = pick.ok ? null : pick.error || 'Modelo gratuito UnoRouter indisponível.';
     }
   } else if (geminiReady) {
     session.aiModelId = 'gemini-2.5-flash (fallback)';
@@ -1466,7 +1466,7 @@ export async function getSyncedExnessState(userId: string): Promise<ExnessRuntim
   } else {
     session.aiModelId = null;
     session.aiModelError =
-      'Configure XKIRO_API_KEY (ou GEMINI_API_KEY) nas variáveis de ambiente do servidor (Settings → Secrets).';
+      'Configure UNOROUTER_API_KEY (ou GEMINI_API_KEY) nas variáveis de ambiente do servidor (Settings → Environment).';
   }
 
   if (exnessCredentials.has(userId)) {
@@ -1569,9 +1569,9 @@ export async function processExnessChatCommand(
   if (!session.aiConfigured) {
     session.aiModelId = null;
     session.aiModelError =
-      'Configure XKIRO_API_KEY (ou GEMINI_API_KEY) nas variáveis de ambiente do servidor (Settings → Secrets).';
+      'Configure UNOROUTER_API_KEY (ou GEMINI_API_KEY) nas variáveis de ambiente do servidor (Settings → Environment).';
     throw new Error(
-      'Nenhum modelo de IA configurado no servidor: adicione XKIRO_API_KEY em Settings → Secrets.'
+      'Nenhum modelo de IA configurado no servidor: adicione UNOROUTER_API_KEY em Settings → Environment.'
     );
   }
 
@@ -1612,7 +1612,7 @@ export async function processExnessChatCommand(
   });
 
   if (!aiResult.ok || !aiResult.modelId) {
-    const errMsg = aiResult.error || 'Não foi possível obter resposta do modelo gratuito no Xkiro.';
+    const errMsg = aiResult.error || 'Não foi possível obter resposta do modelo gratuito no UnoRouter.';
     session.aiModelError = errMsg;
     throw new Error(errMsg);
   }

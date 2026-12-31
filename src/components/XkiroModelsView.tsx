@@ -45,10 +45,10 @@ export const XkiroModelsView: React.FC<XkiroModelsViewProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="font-display text-2xl font-semibold text-white">
-            Modelos de Inteligência Artificial (Xkiro)
+            Modelos de Inteligência Artificial (UnoRouter)
           </h2>
           <p className="text-sm text-slate-400 mt-1">
-            Consulta dinâmica via Xkiro no servidor. A chave de API nunca é exposta ao navegador.
+            Consulta dinâmica via UnoRouter no servidor. A chave de API nunca é exposta ao navegador.
           </p>
         </div>
         <button
@@ -69,24 +69,24 @@ export const XkiroModelsView: React.FC<XkiroModelsViewProps> = ({
             {config.selectedAiModelId ? config.selectedAiModelName : 'Nenhum modelo selecionado'}
           </p>
           <p className="text-xs text-slate-400">
-            Provedor: {config.selectedAiProvider || 'Xkiro'}
+            Provedor: {config.selectedAiProvider === 'Xkiro' ? 'UnoRouter' : (config.selectedAiProvider || 'UnoRouter')}
             <span className="mx-2" aria-hidden="true">·</span>
             Motor de risco independente: ativo
           </p>
         </div>
         <p className="text-xs text-slate-400 max-w-md">
-          Se o modelo escolhido estiver indisponível ou a chave XKIRO_API_KEY não estiver configurada, a LOXUS AI utiliza o motor quantitativo rigoroso e não executa entradas sem análise válida.
+          Se o modelo escolhido estiver indisponível ou a chave UNOROUTER_API_KEY não estiver configurada, a LOXUS AI utiliza o motor quantitativo rigoroso e não executa entradas sem análise válida.
         </p>
       </div>
 
       {(!configured || error) && (
         <div className="p-4 rounded-xl bg-amber-950/30 border border-amber-800/50 space-y-1.5">
           <p className="text-sm font-semibold text-amber-300">
-            {configured ? 'Falha ao consultar Xkiro' : 'Xkiro aguardando chave no servidor'}
+            {configured ? 'Falha ao consultar UnoRouter' : 'UnoRouter aguardando chave no servidor'}
           </p>
           <p className="text-xs text-slate-300 leading-relaxed">
             {error ||
-              'Defina XKIRO_API_KEY nas variáveis de ambiente do servidor (Secrets) para listar os modelos reais disponíveis no Xkiro. Nenhum modelo fictício é exibido.'}
+              'Defina UNOROUTER_API_KEY nas variáveis de ambiente do servidor (Settings → Environment) para listar os modelos reais disponíveis no UnoRouter. Nenhum modelo fictício é exibido.'}
           </p>
         </div>
       )}
@@ -129,10 +129,10 @@ export const XkiroModelsView: React.FC<XkiroModelsViewProps> = ({
         <div className="bg-[#0F1629] border border-slate-800/90 rounded-xl p-10 text-center space-y-2">
           <Cpu className="w-6 h-6 text-slate-500 mx-auto" />
           <p className="text-sm font-medium text-slate-200">
-            Nenhum modelo carregado do Xkiro
+            Nenhum modelo carregado do UnoRouter
           </p>
           <p className="text-xs text-slate-400 max-w-md mx-auto">
-            Configure a variável XKIRO_API_KEY no servidor e clique em Atualizar modelos para carregar a lista oficial em tempo real.
+            Configure a variável UNOROUTER_API_KEY no servidor e clique em Atualizar modelos para carregar a lista oficial em tempo real.
           </p>
         </div>
       ) : (

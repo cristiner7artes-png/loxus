@@ -315,7 +315,7 @@ function LoxusPlatform() {
       setXkiroModels(data.models);
       setXkiroError(data.error);
     } catch (err) {
-      setXkiroError(err instanceof Error ? err.message : 'Erro ao consultar Xkiro.');
+      setXkiroError(err instanceof Error ? err.message : 'Erro ao consultar UnoRouter.');
     } finally {
       setXkiroLoading(false);
     }
